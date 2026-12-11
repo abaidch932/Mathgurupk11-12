@@ -1,6 +1,7 @@
 import React, {createContext, useCallback, useContext, useEffect, useState} from 'react';
 import type {Session} from '@supabase/supabase-js';
 import {DEFAULT_SITE_SETTINGS, isSupabaseConfigured, supabase} from '../lib/supabase';
+import {getErrorMessage} from '../lib/utils';
 import type {
   ChapterItem,
   ClassItem,
@@ -110,8 +111,7 @@ export function SiteDataProvider({children}: {children: React.ReactNode}) {
       setChapters(chaptersRes.data ?? []);
       setExercises(exercisesRes.data ?? []);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Unable to load syllabus data from Supabase.';
-      setError(message);
+      setError(getErrorMessage(err, 'Unable to load syllabus data from Supabase.'));
     } finally {
       setLoading(false);
     }

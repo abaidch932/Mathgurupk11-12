@@ -18,7 +18,13 @@ import {Link, useNavigate} from 'react-router-dom';
 import {ConfirmDialog} from '../components/ConfirmDialog';
 import {useSiteData} from '../context/SiteDataContext';
 import {supabase} from '../lib/supabase';
-import {extractYouTubeId, getSafeExternalUrl, setPageMeta, slugify} from '../lib/utils';
+import {
+  extractYouTubeId,
+  getErrorMessage,
+  getSafeExternalUrl,
+  setPageMeta,
+  slugify,
+} from '../lib/utils';
 import type {
   ChapterItem,
   ClassItem,
@@ -186,9 +192,16 @@ export function AdminDashboardPage() {
     setBusy(true);
     setStatusMessage(null);
 
+    const generatedSlug = slugify(classSlug || className);
+    if (!generatedSlug) {
+      notify('error', 'Please enter a valid English URL slug (e.g. class-9).');
+      setBusy(false);
+      return;
+    }
+
     const payload = {
       name: className.trim(),
-      slug: slugify(classSlug || className),
+      slug: generatedSlug,
       description: classDesc.trim(),
       sort_order: Number(classOrder) || 0,
     };
@@ -206,7 +219,7 @@ export function AdminDashboardPage() {
       resetClassForm();
       await refreshData();
     } catch (err) {
-      notify('error', err instanceof Error ? err.message : 'Failed to save class.');
+      notify('error', getErrorMessage(err, 'Failed to save class.'));
     } finally {
       setBusy(false);
     }
@@ -234,7 +247,7 @@ export function AdminDashboardPage() {
           if (editingClassId === cls.id) resetClassForm();
           await refreshData();
         } catch (err) {
-          notify('error', err instanceof Error ? err.message : 'Failed to delete class.');
+          notify('error', getErrorMessage(err, 'Failed to delete class.'));
         } finally {
           setBusy(false);
           setDeletePrompt(null);
@@ -279,7 +292,7 @@ export function AdminDashboardPage() {
       resetSubjectForm();
       await refreshData();
     } catch (err) {
-      notify('error', err instanceof Error ? err.message : 'Failed to save subject.');
+      notify('error', getErrorMessage(err, 'Failed to save subject.'));
     } finally {
       setBusy(false);
     }
@@ -308,7 +321,7 @@ export function AdminDashboardPage() {
           if (editingSubjectId === sub.id) resetSubjectForm();
           await refreshData();
         } catch (err) {
-          notify('error', err instanceof Error ? err.message : 'Failed to delete subject.');
+          notify('error', getErrorMessage(err, 'Failed to delete subject.'));
         } finally {
           setBusy(false);
           setDeletePrompt(null);
@@ -355,7 +368,7 @@ export function AdminDashboardPage() {
       resetChapterForm();
       await refreshData();
     } catch (err) {
-      notify('error', err instanceof Error ? err.message : 'Failed to save chapter.');
+      notify('error', getErrorMessage(err, 'Failed to save chapter.'));
     } finally {
       setBusy(false);
     }
@@ -385,7 +398,7 @@ export function AdminDashboardPage() {
           if (editingChapterId === ch.id) resetChapterForm();
           await refreshData();
         } catch (err) {
-          notify('error', err instanceof Error ? err.message : 'Failed to delete chapter.');
+          notify('error', getErrorMessage(err, 'Failed to delete chapter.'));
         } finally {
           setBusy(false);
           setDeletePrompt(null);
@@ -427,7 +440,10 @@ export function AdminDashboardPage() {
     const {data: publicUrlData} = supabase.storage.from('exercise-pdfs').getPublicUrl(storagePath);
 
     if (oldPdfPath && oldPdfPath !== storagePath) {
-      await supabase.storage.from('exercise-pdfs').remove([oldPdfPath]);
+      const cleanOldPath = oldPdfPath.replace(/^\/+/, '');
+      if (cleanOldPath) {
+        await supabase.storage.from('exercise-pdfs').remove([cleanOldPath]);
+      }
     }
 
     return {
@@ -498,7 +514,7 @@ export function AdminDashboardPage() {
       resetExerciseForm();
       await refreshData();
     } catch (err) {
-      notify('error', err instanceof Error ? err.message : 'Failed to save exercise.');
+      notify('error', getErrorMessage(err, 'Failed to save exercise.'));
     } finally {
       setBusy(false);
     }
@@ -515,7 +531,7 @@ export function AdminDashboardPage() {
       notify('success', `PDF updated for ${ex.title}.`);
       await refreshData();
     } catch (err) {
-      notify('error', err instanceof Error ? err.message : 'Failed to upload PDF.');
+      notify('error', getErrorMessage(err, 'Failed to upload PDF.'));
     } finally {
       setBusy(false);
     }
@@ -530,7 +546,10 @@ export function AdminDashboardPage() {
         setBusy(true);
         try {
           if (ex.pdf_path) {
-            await supabase.storage.from('exercise-pdfs').remove([ex.pdf_path]);
+            const cleanPath = ex.pdf_path.replace(/^\/+/, '');
+            if (cleanPath) {
+              await supabase.storage.from('exercise-pdfs').remove([cleanPath]);
+            }
           }
           const {error} = await supabase
             .from('exercises')
@@ -540,7 +559,7 @@ export function AdminDashboardPage() {
           notify('success', `PDF deleted from ${ex.title}.`);
           await refreshData();
         } catch (err) {
-          notify('error', err instanceof Error ? err.message : 'Failed to delete PDF.');
+          notify('error', getErrorMessage(err, 'Failed to delete PDF.'));
         } finally {
           setBusy(false);
           setDeletePrompt(null);
@@ -569,7 +588,10 @@ export function AdminDashboardPage() {
         setBusy(true);
         try {
           if (ex.pdf_path) {
-            await supabase.storage.from('exercise-pdfs').remove([ex.pdf_path]);
+            const cleanPath = ex.pdf_path.replace(/^\/+/, '');
+            if (cleanPath) {
+              await supabase.storage.from('exercise-pdfs').remove([cleanPath]);
+            }
           }
           const {error} = await supabase.from('exercises').delete().eq('id', ex.id);
           if (error) throw error;
@@ -577,7 +599,7 @@ export function AdminDashboardPage() {
           if (editingExerciseId === ex.id) resetExerciseForm();
           await refreshData();
         } catch (err) {
-          notify('error', err instanceof Error ? err.message : 'Failed to delete exercise.');
+          notify('error', getErrorMessage(err, 'Failed to delete exercise.'));
         } finally {
           setBusy(false);
           setDeletePrompt(null);
@@ -622,7 +644,7 @@ export function AdminDashboardPage() {
       resetQuestionForm();
       await loadQuestionsForExercise(selectedQuestionExerciseId);
     } catch (err) {
-      notify('error', err instanceof Error ? err.message : 'Failed to save question.');
+      notify('error', getErrorMessage(err, 'Failed to save question.'));
     } finally {
       setBusy(false);
     }
@@ -650,7 +672,7 @@ export function AdminDashboardPage() {
           if (editingQuestionId === q.id) resetQuestionForm();
           await loadQuestionsForExercise(selectedQuestionExerciseId);
         } catch (err) {
-          notify('error', err instanceof Error ? err.message : 'Failed to delete question.');
+          notify('error', getErrorMessage(err, 'Failed to delete question.'));
         } finally {
           setBusy(false);
           setDeletePrompt(null);
@@ -683,7 +705,8 @@ export function AdminDashboardPage() {
       let nextLogoPath = settingsForm.logo_path;
 
       if (logoFile) {
-        const ext = logoFile.name.split('.').pop()?.toLowerCase() || 'png';
+        const rawExt = logoFile.name.split('.').pop()?.toLowerCase() || 'png';
+        const ext = rawExt.replace(/[^a-z0-9]/g, '') || 'png';
         const storagePath = `logo/site-logo-${Date.now()}.${ext}`;
         const {error: uploadErr} = await supabase.storage
           .from('site-assets')
@@ -691,7 +714,10 @@ export function AdminDashboardPage() {
         if (uploadErr) throw uploadErr;
 
         if (settingsForm.logo_path) {
-          await supabase.storage.from('site-assets').remove([settingsForm.logo_path]);
+          const cleanLogoPath = settingsForm.logo_path.replace(/^\/+/, '');
+          if (cleanLogoPath) {
+            await supabase.storage.from('site-assets').remove([cleanLogoPath]);
+          }
         }
 
         const {data: pub} = supabase.storage.from('site-assets').getPublicUrl(storagePath);
@@ -722,7 +748,7 @@ export function AdminDashboardPage() {
       notify('success', 'Site settings and footer pages saved.');
       await refreshData();
     } catch (err) {
-      notify('error', err instanceof Error ? err.message : 'Failed to save settings.');
+      notify('error', getErrorMessage(err, 'Failed to save settings.'));
     } finally {
       setBusy(false);
     }
@@ -737,7 +763,10 @@ export function AdminDashboardPage() {
         setBusy(true);
         try {
           if (settingsForm.logo_path) {
-            await supabase.storage.from('site-assets').remove([settingsForm.logo_path]);
+            const cleanLogoPath = settingsForm.logo_path.replace(/^\/+/, '');
+            if (cleanLogoPath) {
+              await supabase.storage.from('site-assets').remove([cleanLogoPath]);
+            }
           }
           const {error} = await supabase
             .from('site_settings')
@@ -747,7 +776,7 @@ export function AdminDashboardPage() {
           notify('success', 'Logo removed.');
           await refreshData();
         } catch (err) {
-          notify('error', err instanceof Error ? err.message : 'Failed to remove logo.');
+          notify('error', getErrorMessage(err, 'Failed to remove logo.'));
         } finally {
           setBusy(false);
           setDeletePrompt(null);

@@ -3,7 +3,7 @@ import {ArrowRight, BookOpen, FileText, Search, Video} from 'lucide-react';
 import {Link, useNavigate} from 'react-router-dom';
 import {SocialButtons} from '../components/SocialButtons';
 import {useSiteData} from '../context/SiteDataContext';
-import {isSupabaseConfigured} from '../lib/supabase';
+import {isSupabaseConfigured, supabaseConfigError} from '../lib/supabase';
 import {setPageMeta} from '../lib/utils';
 
 const HERO_IMAGE_SRC = '/src/assets/images/hero_math_study_1796964242405.jpg';
@@ -145,17 +145,25 @@ export function HomePage({onOpenSearch}: {onOpenSearch: () => void}) {
         </div>
       </section>
 
-      {/* Supabase Setup Notice if environment variables are missing */}
+      {/* Supabase Setup Notice if environment variables are missing or invalid */}
       {!isSupabaseConfigured && (
         <section className="mt-10 rounded-xl border border-amber-200 bg-amber-50 p-6">
           <h2 className="font-display text-lg font-semibold text-amber-950">
-            Connect Supabase to Load Live Syllabus &amp; Admin Content
+            {supabaseConfigError
+              ? 'Supabase URL Configuration Needs Attention'
+              : 'Connect Supabase to Load Live Syllabus & Admin Content'}
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-amber-900">
-            Add <code className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-xs">VITE_SUPABASE_URL</code> and{' '}
-            <code className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-xs">VITE_SUPABASE_ANON_KEY</code> in your
-            environment variables and run <code className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-xs">supabase/schema.sql</code>{' '}
-            in the Supabase SQL Editor. Once connected, all classes, chapters, exercises, PDFs, and YouTube links load live from your database.
+            {supabaseConfigError ? (
+              supabaseConfigError
+            ) : (
+              <>
+                Add <code className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-xs">VITE_SUPABASE_URL</code> and{' '}
+                <code className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-xs">VITE_SUPABASE_ANON_KEY</code> in your
+                environment variables and run <code className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-xs">supabase/schema.sql</code>{' '}
+                in the Supabase SQL Editor. Once connected, all classes, chapters, exercises, PDFs, and YouTube links load live from your database.
+              </>
+            )}
           </p>
         </section>
       )}

@@ -2,8 +2,8 @@ import {useEffect, useState} from 'react';
 import {Lock, LogIn} from 'lucide-react';
 import {Link, useNavigate} from 'react-router-dom';
 import {useSiteData} from '../context/SiteDataContext';
-import {isSupabaseConfigured, supabase} from '../lib/supabase';
-import {setPageMeta} from '../lib/utils';
+import {isSupabaseConfigured, supabase, supabaseConfigError} from '../lib/supabase';
+import {getErrorMessage, setPageMeta} from '../lib/utils';
 
 export function AdminLoginPage() {
   const {settings, isAdmin, authLoading} = useSiteData();
@@ -26,7 +26,10 @@ export function AdminLoginPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!supabase) {
-      setErrorMsg('Supabase is not configured yet. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.');
+      setErrorMsg(
+        supabaseConfigError ||
+          'Supabase is not configured yet. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.'
+      );
       return;
     }
 
@@ -55,7 +58,7 @@ export function AdminLoginPage() {
 
       navigate('/admin', {replace: true});
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Unable to sign in.');
+      setErrorMsg(getErrorMessage(err, 'Unable to sign in.'));
     } finally {
       setSubmitting(false);
     }
@@ -76,8 +79,14 @@ export function AdminLoginPage() {
 
         {!isSupabaseConfigured ? (
           <div className="mt-6 rounded-lg border border-amber-200 bg-amber-50 p-4 text-xs leading-relaxed text-amber-900">
-            Supabase environment variables (<code className="font-mono">VITE_SUPABASE_URL</code> and{' '}
-            <code className="font-mono">VITE_SUPABASE_ANON_KEY</code>) are not configured yet. Configure them to enable admin sign-in.
+            {supabaseConfigError ? (
+              <p className="font-medium text-red-800">{supabaseConfigError}</p>
+            ) : (
+              <>
+                Supabase environment variables (<code className="font-mono">VITE_SUPABASE_URL</code> and{' '}
+                <code className="font-mono">VITE_SUPABASE_ANON_KEY</code>) are not configured yet. Configure them to enable admin sign-in.
+              </>
+            )}
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">

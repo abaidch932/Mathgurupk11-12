@@ -83,3 +83,29 @@ export function setPageMeta(title: string, description?: string) {
     }
   }
 }
+
+export function getErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof Error) {
+    return err.message || fallback;
+  }
+  if (err && typeof err === 'object') {
+    const record = err as {code?: unknown; message?: unknown; details?: unknown; hint?: unknown};
+    const code = typeof record.code === 'string' ? record.code : '';
+    const message = typeof record.message === 'string' ? record.message : '';
+
+    if (code === '23505') {
+      return 'An item with this URL slug already exists. Use a different URL slug or edit the existing item.';
+    }
+    if (code === '42501' || message.toLowerCase().includes('row-level security')) {
+      return 'Permission denied by Row Level Security. Make sure your login email is added to public.admin_users in Supabase SQL Editor.';
+    }
+    if (code === '42P01' || message.toLowerCase().includes('does not exist')) {
+      return 'Database table not found. Please run supabase/schema.sql in your Supabase SQL Editor.';
+    }
+    if (message) {
+      return message;
+    }
+  }
+  return fallback;
+}
+

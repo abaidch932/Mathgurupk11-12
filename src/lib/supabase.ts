@@ -1,13 +1,69 @@
 import {createClient, type SupabaseClient} from '@supabase/supabase-js';
 import type {SiteSettings} from '../types/database';
 
-const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim() ?? '';
-const supabaseAnonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim() ?? '';
+function cleanEnvValue(raw: string | undefined): string {
+  if (!raw) return '';
+  return raw.trim().replace(/^['"]+|['"]+$/g, '').trim();
+}
 
-export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
+function parseSupabaseConfig(): {
+  url: string;
+  anonKey: string;
+  error: string | null;
+} {
+  const rawUrl = cleanEnvValue(import.meta.env.VITE_SUPABASE_URL as string | undefined);
+  const anonKey = cleanEnvValue(import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined);
+
+  if (!rawUrl && !anonKey) {
+    return {url: '', anonKey: '', error: null};
+  }
+  if (!rawUrl || !anonKey) {
+    return {
+      url: '',
+      anonKey: '',
+      error: 'Both VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY are required.',
+    };
+  }
+
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return {
+        url: '',
+        anonKey: '',
+        error: 'VITE_SUPABASE_URL must start with https:// (example: https://your-project.supabase.co).',
+      };
+    }
+
+    const host = parsed.hostname.toLowerCase();
+    if (host === 'supabase.com' || host.endsWith('.supabase.com')) {
+      return {
+        url: '',
+        anonKey: '',
+        error:
+          'VITE_SUPABASE_URL points to the Supabase Dashboard instead of your Project API URL. Copy the Project URL (https://<project-ref>.supabase.co) from Project Settings > Data API.',
+      };
+    }
+
+    // Always strip trailing slashes or extra paths so @supabase/supabase-js never sends //rest/v1 or invalid paths
+    return {url: parsed.origin, anonKey, error: null};
+  } catch {
+    return {
+      url: '',
+      anonKey: '',
+      error:
+        'VITE_SUPABASE_URL is not a valid URL. Expected format: https://<project-ref>.supabase.co',
+    };
+  }
+}
+
+const parsedConfig = parseSupabaseConfig();
+
+export const supabaseConfigError = parsedConfig.error;
+export const isSupabaseConfigured = Boolean(parsedConfig.url && parsedConfig.anonKey);
 
 export const supabase: SupabaseClient | null = isSupabaseConfigured
-  ? createClient(supabaseUrl, supabaseAnonKey, {
+  ? createClient(parsedConfig.url, parsedConfig.anonKey, {
       auth: {
         persistSession: true,
         autoRefreshToken: true,
